@@ -14,6 +14,7 @@ public final class RECDevicePLPFilterEventData: RECDeviceEventData {
     // MARK: - Init
     public init(plpFilters: RECAnyEncodable) {
         self.plpFilters = plpFilters
+        super.init()
     }
     
     // MARK: - Coding

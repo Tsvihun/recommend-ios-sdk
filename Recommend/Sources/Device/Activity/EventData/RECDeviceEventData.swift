@@ -7,7 +7,22 @@
 
 import Foundation
 
-public class RECDeviceEventData: Encodable { }
+public class RECDeviceEventData: Encodable {
+    private let payload: RECAnyEncodable?
+
+    init() {
+        payload = nil
+    }
+
+    /// Encodes the supplied payload directly at the root of event_data.
+    public init(payload: RECAnyEncodable) {
+        self.payload = payload
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try payload?.encode(to: encoder)
+    }
+}
 
 public final class RECDevicePLPEventData: RECDeviceEventData {
     let categoryCode: String
