@@ -9,29 +9,15 @@
 import Foundation
 
 final class RECAPIQueue {
-    
-    private var queue: Set<RECAPIQueueItem> = []
-    private let lock = NSLock()
-    
-    // MARK: Add Item
-    
+    // RECAPIClient accesses the queue from its serial request queue.
+    private var queue: [RECAPIQueueItem] = []
+
     func add(_ item: RECAPIQueueItem) {
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        
-        queue.insert(item)
+        queue.append(item)
     }
-    
-    // MARK: Next Item
-    
+
     func next() -> RECAPIQueueItem? {
-        
-        self.lock.lock()
-        defer { self.lock.unlock() }
-        
-        guard queue.count > 0 else {
-            return nil
-        }
+        guard !queue.isEmpty else { return nil }
         return queue.removeFirst()
     }
 }

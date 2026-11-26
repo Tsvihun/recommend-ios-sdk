@@ -12,7 +12,6 @@ final class RECAPIRequest: NSObject {
     private(set) var urlRequest: URLRequest
     let attemptsLimit: Int
     private(set) var attempt: Int = 0
-    private(set) var lastAttemptError: Error?
     
     var isAttemptsLimitExceeded: Bool {
         return attempt >= attemptsLimit
@@ -43,14 +42,9 @@ final class RECAPIRequest: NSObject {
     
     // MARK: Attempt
     
-    @discardableResult
     func tryNextAttempt() -> Bool {
         attempt += 1
-        return isAttemptsLimitExceeded
-    }
-    
-    func setLastAttemptError(_ error: Error) {
-        self.lastAttemptError = error
+        return !isAttemptsLimitExceeded
     }
     
     // MARK: User-Agent

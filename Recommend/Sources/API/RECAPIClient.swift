@@ -14,6 +14,7 @@ final class RECAPIClient: NSObject {
     
     private let host: String
     private let queue: RECAPIQueue
+    private let requestQueue = DispatchQueue(label: "com.recommend.api.requests")
     private var activeQueueItem: RECAPIQueueItem?
     
     private let urlSession: URLSession = {
@@ -74,9 +75,9 @@ final class RECAPIClient: NSObject {
     // MARK: Queue items processing
     
     private func addQueueItem(_ queueItem: RECAPIQueueItem) {
-        self.queue.add(queueItem)
-        if activeQueueItem == nil {
-            processNextQueueItem()
+        requestQueue.async {
+            self.queue.add(queueItem)
+            self.processNextQueueItem()
         }
     }
     
@@ -85,40 +86,32 @@ final class RECAPIClient: NSObject {
             return
         }
         
-        guard
-            let queueItem = queue.next(),
-            queueItem.isCompleted == false
-        else {
-            return
-        }
-        
-        if queueItem.request.isAttemptsLimitExceeded {
-            let error = queueItem.request.lastAttemptError ?? RECAPIRequestAttemptsLimitExceededError(request: queueItem.request)
-            queueItem.complete(with: .failure(error))
-            return
-        }
-        
-        activeQueueItem = queueItem
-        
-        resumeDataTask(urlRequest: queueItem.request.urlRequest) { result in
-            self.activeQueueItem = nil
-            
-            if
-                case .failure(let error) = result,
-                !(error is RECAPIErrorResponseError)
-            {
-                queueItem.request.setLastAttemptError(error)
-                
-                if queueItem.request.tryNextAttempt() {
-                    self.addQueueItem(queueItem)
-                }
-                
-                return
+        while let queueItem = queue.next() {
+            guard !queueItem.request.isAttemptsLimitExceeded else {
+                queueItem.complete(with: .failure(RECAPIRequestAttemptsLimitExceededError(request: queueItem.request)))
+                continue
             }
-            
-            queueItem.complete(with: result)
-            self.activeQueueItem = nil
-            self.processNextQueueItem()
+
+            activeQueueItem = queueItem
+            startRequest(queueItem)
+            return
+        }
+    }
+
+    private func startRequest(_ queueItem: RECAPIQueueItem) {
+        resumeDataTask(urlRequest: queueItem.request.urlRequest) { result in
+            self.requestQueue.async {
+                if case .failure(let error) = result,
+                   !(error is RECAPIErrorResponseError),
+                   queueItem.request.tryNextAttempt() {
+                    self.startRequest(queueItem)
+                    return
+                }
+
+                queueItem.complete(with: result)
+                self.activeQueueItem = nil
+                self.processNextQueueItem()
+            }
         }
     }
     

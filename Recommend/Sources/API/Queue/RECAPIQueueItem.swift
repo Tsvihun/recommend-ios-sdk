@@ -11,7 +11,7 @@ import Foundation
 final class RECAPIQueueItem: NSObject {
     let request: RECAPIRequest
     private let completionHandler: (Result<Data, Error>) -> Void
-    private(set) var isCompleted: Bool = false
+    private var isCompleted = false
     
     // MARK: Init
     
